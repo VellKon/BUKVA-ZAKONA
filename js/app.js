@@ -338,10 +338,12 @@
         rateText = `0,3 ${UI.mrp}`;
         lastCalcSummary = `${claimLabel} → ~${formatKZT(fee)}`;
       } else if (claim === "admin") {
-        const mult = isCompany ? 5 : 0.5;
-        fee = mult * MRP_2026;
+        // Art. 665 of the RK Tax Code (in force as of 26.12.2026):
+        // Individuals: 0.3 MRP; Legal entities: 5 MRP.
+        const mult = isCompany ? 5 : 0.3;
+        fee = Math.round(mult * MRP_2026);
         rateText = `${String(mult).replace(".", ",")} ${UI.mrp}`;
-        lastCalcSummary = `${claimLabel} → ~${formatKZT(fee)}`;
+        lastCalcSummary = `${claimLabel} (${rateText}) → ~${formatKZT(fee)}`;
       }
 
       $("#calc-result-value").textContent = formatKZT(fee);
@@ -537,13 +539,72 @@
     items.forEach((el) => io.observe(el));
   }
 
+  /* ------------------------------------------------------------------------
+     9. Scalable Reviews Carousel Controls (prev / next / progress)
+     ------------------------------------------------------------------------ */
+  function initReviewsCarousel() {
+    const track = $("#reviews-track");
+    const prevBtn = $("#reviews-prev");
+    const nextBtn = $("#reviews-next");
+    const counter = $("#reviews-counter");
+    if (!track || !prevBtn || !nextBtn) return;
+
+    const cards = $$(".review-card", track);
+    const total = cards.length;
+
+    const updateState = () => {
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      prevBtn.disabled = track.scrollLeft <= 4;
+      nextBtn.disabled = track.scrollLeft >= maxScroll - 4;
+      if (counter && cards.length) {
+        const cardW = cards[0].getBoundingClientRect().width + 16;
+        const firstIdx = Math.min(total, Math.max(1, Math.round(track.scrollLeft / Math.max(1, cardW)) + 1));
+        const visibleCount = Math.max(1, Math.floor((track.clientWidth + 16) / Math.max(1, cardW)));
+        const lastIdx = Math.min(total, firstIdx + visibleCount - 1);
+        counter.textContent = firstIdx === lastIdx ? `${firstIdx} / ${total}` : `${firstIdx}–${lastIdx} / ${total}`;
+      }
+    };
+
+    const scrollStep = (dir) => {
+      const step = Math.max(280, Math.round(track.clientWidth * 0.8));
+      track.scrollBy({ left: dir * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+
+    prevBtn.addEventListener("click", () => scrollStep(-1));
+    nextBtn.addEventListener("click", () => scrollStep(1));
+    track.addEventListener("scroll", updateState, { passive: true });
+    window.addEventListener("resize", updateState);
+    updateState();
+  }
+
+  /* ------------------------------------------------------------------------
+     10. Practice Audience Filters (Single non-duplicated grid)
+     ------------------------------------------------------------------------ */
+  function initPracticeFilters() {
+    const btns = $$("[data-practice-filter]");
+    const cards = $$("[data-practice-audience]");
+    if (!btns.length || !cards.length) return;
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const f = btn.dataset.practiceFilter;
+        btns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+        cards.forEach((card) => {
+          const aud = (card.dataset.practiceAudience || "").split(" ");
+          card.hidden = f !== "all" && !aud.includes(f);
+        });
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initNavbar();
     initScrollSpy();
     initTabs();
+    initPracticeFilters();
     initCasesAndDialog();
     initJumpButtons();
     initCalculator();
+    initReviewsCarousel();
     initForm();
     initReveals();
   });
