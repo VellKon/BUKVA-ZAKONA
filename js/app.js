@@ -578,21 +578,26 @@
   }
 
   /* ------------------------------------------------------------------------
-     10. Practice Audience Filters (Single non-duplicated grid)
+     10. Practice Audience Filters (2 buttons: Business / Private)
      ------------------------------------------------------------------------ */
   function initPracticeFilters() {
     const btns = $$("[data-practice-filter]");
     const cards = $$("[data-practice-audience]");
     if (!btns.length || !cards.length) return;
-    btns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const f = btn.dataset.practiceFilter;
-        btns.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
-        cards.forEach((card) => {
-          const aud = (card.dataset.practiceAudience || "").split(" ");
-          card.hidden = f !== "all" && !aud.includes(f);
-        });
+
+    const applyFilter = (f) => {
+      btns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.practiceFilter === f ? "true" : "false"));
+      cards.forEach((card) => {
+        const aud = (card.dataset.practiceAudience || "").split(" ");
+        card.hidden = !aud.includes(f);
       });
+    };
+
+    const initial = btns.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.practiceFilter || btns[0].dataset.practiceFilter;
+    applyFilter(initial);
+
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => applyFilter(btn.dataset.practiceFilter));
     });
   }
 
